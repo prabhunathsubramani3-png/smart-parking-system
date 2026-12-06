@@ -1,0 +1,249 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-Four Wheeler Slot Availability</title>
+
+    <style>
+        * {
+            font-family: Algerian;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 850px;
+            margin: 30px auto;
+        }
+
+        .slots {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .slot {
+            padding: 20px 5px;
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .available {
+            background: green;
+        }
+
+        .booked {
+            background: red;
+            cursor: not-allowed;
+        }
+
+        .selected {
+            background: orange;
+        }
+
+        select, button {
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        select {
+            border: 2px solid navy;
+        }
+
+        .book-btn {
+            background: green;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            background: navy;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #message {
+            font-weight: bold;
+            margin: 15px;
+        }
+
+        @media(max-width: 600px) {
+            .slots {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>E-FOUR WHEELER PARKING</h1>
+
+    <div class="container">
+
+        <h2>Available Parking Slots</h2>
+
+        <p id="userInfo"></p>
+
+        <div class="slots" id="slots"></div>
+
+        <h3>Select Parking Duration</h3>
+
+        <select id="duration">
+            <option value="">Select Duration</option>
+            <option value="1">1 Hour</option>
+            <option value="2">2 Hours</option>
+            <option value="3">3 Hours</option>
+            <option value="4">4 Hours</option>
+            <option value="5">5 Hours</option>
+            <option value="6">6 Hours</option>
+            <option value="8">8 Hours</option>
+            <option value="12">12 Hours</option>
+            <option value="24">24 Hours</option>
+        </select>
+
+        <br>
+
+        <button class="book-btn" onclick="bookSlot()">
+            CONTINUE TO PAYMENT
+        </button>
+
+        <button class="back-btn" onclick="goBack()">
+            BACK
+        </button>
+
+        <p id="message"></p>
+
+    </div>
+
+    <script>
+        const user = JSON.parse(
+            localStorage.getItem("currentParkingUser")
+        );
+
+        const slotKey = "parkingSlots_E_Four_Wheeler";
+        const bookingKey = "allBookings_E_Four_Wheeler";
+
+        let selectedSlot = "";
+
+        if (!user || user.vehicleType !== "E-Four Wheeler") {
+            alert("Please register as an E-Four Wheeler user first.");
+            window.location.href = "index.html";
+        } else {
+            document.getElementById("userInfo").innerHTML =
+                "Welcome, " + user.name +
+                "<br>Vehicle Number: " + user.vehicleNumber;
+        }
+
+        let bookedSlots = JSON.parse(
+            localStorage.getItem(slotKey)
+        ) || [];
+
+        function displaySlots() {
+            const slotsDiv = document.getElementById("slots");
+            slotsDiv.innerHTML = "";
+
+            for (let i = 1; i <= 10; i++) {
+                const slot = "EF" + i;
+                const button = document.createElement("button");
+
+                button.innerText = slot;
+                button.classList.add("slot");
+
+                if (bookedSlots.includes(slot)) {
+                    button.classList.add("booked");
+                    button.disabled = true;
+                } else {
+                    button.classList.add(
+                        selectedSlot === slot ? "selected" : "available"
+                    );
+
+                    button.onclick = function() {
+                        selectedSlot = slot;
+                        displaySlots();
+                    };
+                }
+
+                slotsDiv.appendChild(button);
+            }
+        }
+
+        function bookSlot() {
+            const duration =
+                document.getElementById("duration").value;
+
+            if (!selectedSlot) {
+                document.getElementById("message").innerText =
+                    "Please select a parking slot.";
+                return;
+            }
+
+            if (!duration) {
+                document.getElementById("message").innerText =
+                    "Please select parking duration.";
+                return;
+            }
+
+            bookedSlots = JSON.parse(
+                localStorage.getItem(slotKey)
+            ) || [];
+
+            if (bookedSlots.includes(selectedSlot)) {
+                document.getElementById("message").innerText =
+                    "This slot is already booked. Select another slot.";
+                selectedSlot = "";
+                displaySlots();
+                return;
+            }
+
+            const pendingBooking = {
+                name: user.name,
+                mobile: user.mobile,
+                vehicleType: user.vehicleType,
+                vehicleNumber: user.vehicleNumber,
+                slot: selectedSlot,
+                duration: Number(duration)
+            };
+
+            localStorage.setItem(
+                "pendingBooking",
+                JSON.stringify(pendingBooking)
+            );
+
+            window.location.href = "sample 2.html";
+        }
+
+        function goBack() {
+            window.location.href = "USER DETAIL.html";
+        }
+
+        displaySlots();
+    </script>
+
+</body>
+</html>

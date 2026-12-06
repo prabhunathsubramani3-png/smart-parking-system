@@ -1,0 +1,468 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard</title>
+
+    <style>
+        * {
+            font-family: Algerian;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 1100px;
+            margin: 30px auto;
+        }
+
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .card {
+            background: #eaf2ff;
+            border: 2px solid blue;
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .card h3 {
+            color: navy;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: white;
+        }
+
+        th, td {
+            border: 1px solid navy;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        th {
+            background: navy;
+            color: white;
+        }
+
+        .logout-btn {
+            background: red;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 15px;
+        }
+
+        .section {
+            overflow-x: auto;
+            margin-top: 30px;
+        }
+
+        @media(max-width: 700px) {
+            .summary {
+                grid-template-columns: 1fr;
+            }
+
+            table {
+                min-width: 750px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>ADMIN DASHBOARD</h1>
+
+    <div class="container">
+
+        <h2>Parking Management Overview</h2>
+
+        <div class="summary">
+
+            <div class="card">
+                <h3>Total Bookings</h3>
+                <h2 id="totalBookings">0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Total Revenue</h3>
+                <h2 id="totalRevenue">₹0</h2>
+            </div>
+
+            <div class="card">
+                <h3>Total Booked Slots</h3>
+                <h2 id="totalSlots">0</h2>
+            </div>
+
+        </div>
+
+        <div class="section">
+
+            <h2>Vehicle-wise Revenue</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Vehicle Type</th>
+                        <th>Total Bookings</th>
+                        <th>Booked Slots</th>
+                        <th>Available Slots</th>
+                        <th>Total Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody id="vehicleSummary"></tbody>
+            </table>
+
+        </div>
+
+        <div class="section">
+
+            <h2>All Confirmed Bookings</h2>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>S.No</th>
+                        <th>Name</th>
+                        <th>Mobile</th>
+                        <th>Vehicle Type</th>
+                        <th>Vehicle Number</th>
+                        <th>Slot</th>
+                        <th>Duration</th>
+                        <th>Amount</th>
+                        <th>Payment Method</th>
+                        <th>Booking Date</th>
+                    </tr>
+                </thead>
+
+                <tbody id="bookingTable"></tbody>
+            </table>
+
+        </div>
+
+        <button class="logout-btn" onclick="logout()">
+            LOGOUT
+        </button>
+
+    </div>
+
+    <script>
+
+        // Check admin login
+        if (sessionStorage.getItem("adminLoggedIn") !== "true") {
+
+            alert("Please login as administrator.");
+
+            window.location.href = "ADMIN LOGIN.html";
+
+        }
+
+        // Vehicle category storage keys
+        const vehicleData = [
+
+            {
+                name: "Two Wheeler",
+                bookingKey: "allBookings_Two_Wheeler",
+                slotKey: "parkingSlots_Two_Wheeler"
+            },
+
+            {
+                name: "E-Two Wheeler",
+                bookingKey: "allBookings_E_Two_Wheeler",
+                slotKey: "parkingSlots_E_Two_Wheeler"
+            },
+
+            {
+                name: "Four Wheeler",
+                bookingKey: "allBookings_Four_Wheeler",
+                slotKey: "parkingSlots_Four_Wheeler"
+            },
+
+            {
+                name: "E-Four Wheeler",
+                bookingKey: "allBookings_E_Four_Wheeler",
+                slotKey: "parkingSlots_E_Four_Wheeler"
+            }
+
+        ];
+
+        // Read data from Local Storage
+        function readData(key) {
+
+            try {
+
+                const savedData = localStorage.getItem(key);
+
+                if (!savedData) {
+                    return [];
+                }
+
+                const data = JSON.parse(savedData);
+
+                return Array.isArray(data) ? data : [];
+
+            } catch (error) {
+
+                console.error("Storage error:", key, error);
+
+                return [];
+
+            }
+
+        }
+
+        // Add table cell safely
+        function addCell(row, value) {
+
+            const cell = document.createElement("td");
+
+            cell.textContent =
+                value === null || value === undefined ? "" : value;
+
+            row.appendChild(cell);
+
+        }
+
+        // Load dashboard data
+        function loadDashboard() {
+
+            let totalBookings = 0;
+            let totalRevenue = 0;
+            let totalBookedSlots = 0;
+
+            let allBookings = [];
+
+            const summaryBody =
+                document.getElementById("vehicleSummary");
+
+            const bookingTable =
+                document.getElementById("bookingTable");
+
+            summaryBody.innerHTML = "";
+            bookingTable.innerHTML = "";
+
+            // Calculate each vehicle category
+            vehicleData.forEach(function(vehicle) {
+
+                const bookings = readData(vehicle.bookingKey);
+
+                const savedSlots = readData(vehicle.slotKey);
+
+                // Calculate revenue
+                let revenue = 0;
+
+                bookings.forEach(function(booking) {
+
+                    const amount = Number(
+                        booking.amount ??
+                        booking.totalAmount ??
+                        booking.total ??
+                        0
+                    );
+
+                    if (Number.isFinite(amount)) {
+                        revenue += amount;
+                    }
+
+                });
+
+                // Count unique booked slots
+                const slotSet = new Set();
+
+                savedSlots.forEach(function(slot) {
+                    slotSet.add(String(slot));
+                });
+
+                bookings.forEach(function(booking) {
+
+                    if (
+                        booking.slot !== undefined &&
+                        booking.slot !== null
+                    ) {
+                        slotSet.add(String(booking.slot));
+                    }
+
+                });
+
+                const bookedSlots = slotSet.size;
+
+                const availableSlots = Math.max(
+                    0,
+                    10 - bookedSlots
+                );
+
+                totalBookings += bookings.length;
+
+                totalRevenue += revenue;
+
+                totalBookedSlots += bookedSlots;
+
+                // Add bookings to main list
+                bookings.forEach(function(booking) {
+
+                    allBookings.push({
+
+                        ...booking,
+
+                        vehicleType:
+                            booking.vehicleType || vehicle.name
+
+                    });
+
+                });
+
+                // Vehicle summary row
+                const row = document.createElement("tr");
+
+                addCell(row, vehicle.name);
+
+                addCell(row, bookings.length);
+
+                addCell(row, bookedSlots);
+
+                addCell(row, availableSlots);
+
+                addCell(row, "₹" + revenue.toFixed(2));
+
+                summaryBody.appendChild(row);
+
+            });
+
+            // Update summary cards
+            document.getElementById("totalBookings").innerText =
+                totalBookings;
+
+            document.getElementById("totalRevenue").innerText =
+                "₹" + totalRevenue.toFixed(2);
+
+            document.getElementById("totalSlots").innerText =
+                totalBookedSlots;
+
+            // Display all confirmed bookings
+            if (allBookings.length === 0) {
+
+                const row = document.createElement("tr");
+
+                const cell = document.createElement("td");
+
+                cell.colSpan = 10;
+
+                cell.textContent =
+                    "No confirmed bookings available.";
+
+                row.appendChild(cell);
+
+                bookingTable.appendChild(row);
+
+            } else {
+
+                allBookings.forEach(function(booking, index) {
+
+                    const row = document.createElement("tr");
+
+                    const amount = Number(
+                        booking.amount ??
+                        booking.totalAmount ??
+                        booking.total ??
+                        0
+                    );
+
+                    addCell(row, index + 1);
+
+                    addCell(row, booking.name);
+
+                    addCell(row, booking.mobile);
+
+                    addCell(row, booking.vehicleType);
+
+                    addCell(row, booking.vehicleNumber);
+
+                    addCell(row, booking.slot);
+
+                    addCell(
+                        row,
+                        booking.duration
+                            ? booking.duration + " Hours"
+                            : ""
+                    );
+
+                    addCell(
+                        row,
+                        "₹" + (
+                            Number.isFinite(amount)
+                                ? amount.toFixed(2)
+                                : "0.00"
+                        )
+                    );
+
+                    addCell(row, booking.paymentMethod);
+
+                    addCell(row, booking.bookingDate);
+
+                    bookingTable.appendChild(row);
+
+                });
+
+            }
+
+            console.log("Dashboard loaded successfully:", {
+                totalBookings: totalBookings,
+                totalRevenue: totalRevenue,
+                totalBookedSlots: totalBookedSlots,
+                bookings: allBookings
+            });
+
+        }
+
+        // Logout
+        function logout() {
+
+            sessionStorage.removeItem("adminLoggedIn");
+
+            window.location.href = "ADMIN LOGIN.html";
+
+        }
+
+        // Automatically update when another tab changes Local Storage
+        window.addEventListener("storage", function() {
+
+            loadDashboard();
+
+        });
+
+        // Load dashboard when page opens
+        loadDashboard();
+
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,228 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Campus Parking Finder</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Algerian;
+        }
+
+        body {
+            background-color: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background-color: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background-color: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            width: 650px;
+            max-width: 95%;
+            margin: 25px auto;
+            padding: 30px;
+        }
+
+        .slots {
+            display: grid;
+            grid-template-columns: repeat(4, 120px);
+            justify-content: center;
+            gap: 25px;
+            margin-top: 35px;
+        }
+
+        .slot {
+            padding: 28px 5px;
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .available {
+            background-color: green;
+        }
+
+        .booked {
+            background-color: red;
+            cursor: not-allowed;
+        }
+
+        .selected {
+            background-color: orange;
+            outline: 4px solid navy;
+        }
+
+        .action {
+            margin: 25px 8px 0;
+            padding: 14px 25px;
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        #payButton {
+            background-color: navy;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SMART CAMPUS PARKING FINDER</h1>
+
+    <div class="container">
+
+        <h2>AVAILABLE PARKING SLOTS</h2>
+
+        <h3 style="color:green;">GREEN - AVAILABLE</h3>
+        <h3 style="color:red;">RED - BOOKED</h3>
+        <h3 style="color:orange;">ORANGE - SELECTED</h3>
+
+        <div class="slots" id="slotContainer"></div>
+
+        <button id="payButton" class="action"
+                onclick="goToPayment()">
+            PAY NOW
+        </button>
+
+    </div>
+
+    <script>
+
+        const SLOT_KEY = "parkingSlots_Two_Wheeler";
+        const BOOKING_KEY = "allBookings_Two_Wheeler";
+
+        let slots = JSON.parse(
+            localStorage.getItem(SLOT_KEY)
+        ) || [];
+
+        let allBookings = JSON.parse(
+            localStorage.getItem(BOOKING_KEY)
+        ) || [];
+
+        let user = JSON.parse(
+            localStorage.getItem("currentParkingUser")
+        );
+
+        let selectedSlot = null;
+
+        if (!user || user.vehicleType !== "Two Wheeler") {
+            alert("Please register your Two Wheeler details first!");
+            window.location.href = "USER DETAIL.html";
+        }
+
+        function displaySlots() {
+
+            let container =
+                document.getElementById("slotContainer");
+
+            container.innerHTML = "";
+
+            for (let i = 1; i <= 10; i++) {
+
+                let button = document.createElement("button");
+
+                button.innerHTML = "SLOT " + i;
+                button.className = "slot";
+
+                if (slots.includes(i)) {
+
+                    button.classList.add("booked");
+                    button.disabled = true;
+
+                } else {
+
+                    button.classList.add("available");
+
+                    button.onclick = function() {
+                        selectSlot(i);
+                    };
+                }
+
+                if (selectedSlot === i) {
+                    button.classList.add("selected");
+                }
+
+                container.appendChild(button);
+            }
+        }
+
+        function selectSlot(number) {
+
+            let myBookings = allBookings.filter(
+                booking =>
+                    booking.mobile === user.mobile &&
+                    booking.vehicleNumber === user.vehicleNumber
+            );
+
+            if (myBookings.length >= 2) {
+                alert("Maximum 2 slots can be booked!");
+                return;
+            }
+
+            if (slots.includes(number)) {
+                alert("This slot is already booked!");
+                return;
+            }
+
+            selectedSlot = number;
+
+            document.getElementById("payButton")
+                .style.display = "inline-block";
+
+            displaySlots();
+        }
+
+        function goToPayment() {
+
+            if (selectedSlot === null) {
+                alert("Please select a slot!");
+                return;
+            }
+
+            if (slots.includes(selectedSlot)) {
+                alert("This slot is already booked!");
+                return;
+            }
+
+            let booking = {
+                name: user.name,
+                mobile: user.mobile,
+                vehicleType: user.vehicleType,
+                vehicleNumber: user.vehicleNumber,
+                slot: selectedSlot
+            };
+
+            // Save as pending only.
+            // Payment page will confirm and save the booking.
+
+            localStorage.setItem(
+                "pendingBooking",
+                JSON.stringify(booking)
+            );
+
+            window.location.href = "sample 2.html";
+        }
+
+        displaySlots();
+
+    </script>
+
+</body>
+</html>

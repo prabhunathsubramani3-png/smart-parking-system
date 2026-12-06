@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Parking System</title>
+
+    <style>
+        * {
+            font-family: Algerian;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eaf2ff;
+            margin: 8px;
+            text-align: center;
+        }
+
+        h1 {
+            background: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .welcome {
+            margin-top: 50px;
+            color: navy;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+            flex-wrap: wrap;
+            margin: 50px auto;
+        }
+
+        .box {
+            background: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            width: 300px;
+            padding: 35px 20px;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+            transition: 0.3s;
+        }
+
+        .box:hover {
+            transform: translateY(-8px);
+        }
+
+        .box h2 {
+            color: navy;
+            font-size: 28px;
+        }
+
+        .box p {
+            color: #333;
+            line-height: 1.8;
+        }
+
+        button {
+            padding: 14px 35px;
+            border: none;
+            border-radius: 8px;
+            background: green;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+
+        button:hover {
+            background: darkgreen;
+        }
+
+        .admin-btn {
+            background: navy;
+        }
+
+        .admin-btn:hover {
+            background: blue;
+        }
+
+        footer {
+            margin-top: 60px;
+            background: navy;
+            color: white;
+            padding: 15px;
+        }
+
+        @media(max-width: 650px) {
+            h1 {
+                font-size: 26px;
+            }
+
+            .container {
+                gap: 20px;
+            }
+
+            .box {
+                width: 90%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SMART PARKING SYSTEM</h1>
+
+    <div class="welcome">
+        <h2>WELCOME!</h2>
+        <h3>Select Your Login Type</h3>
+    </div>
+
+    <div class="container">
+
+        <!-- USER BOX -->
+        <div class="box">
+
+            <h2>USER</h2>
+
+            <p>
+                Welcome to Smart Parking System.
+                Book your parking slot easily
+                and manage your bookings.
+            </p>
+
+            <button onclick="openUser()">
+                USER LOGIN
+            </button>
+
+        </div>
+
+        <!-- ADMIN BOX -->
+        <div class="box">
+
+            <h2>ADMIN</h2>
+
+            <p>
+                Welcome Administrator.
+                Manage parking slots, bookings,
+                and view total parking revenue.
+            </p>
+
+            <button class="admin-btn" onclick="openAdmin()">
+                ADMIN LOGIN
+            </button>
+
+        </div>
+
+    </div>
+
+    <footer>
+        SMART PARKING SYSTEM | All Rights Reserved
+    </footer>
+
+    <script>
+
+        function openUser() {
+            window.location.href = "USER DETAIL.html";
+        }
+
+        function openAdmin() {
+            window.location.href = "ADMIN LOGIN.html";
+        }
+
+    </script>
+
+</body>
+</html>

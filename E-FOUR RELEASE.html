@@ -1,0 +1,197 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>E-Four Wheeler Slot Release</title>
+
+    <style>
+        * {
+            font-family: Algerian;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 850px;
+            margin: 30px auto;
+        }
+
+        .booking {
+            background: #eaf2ff;
+            border: 2px solid blue;
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+        }
+
+        button {
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+
+        .release-btn {
+            background: red;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            background: navy;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #message {
+            font-weight: bold;
+            margin: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>E-FOUR WHEELER SLOT RELEASE</h1>
+
+    <div class="container">
+
+        <h2>My E-Four Wheeler Bookings</h2>
+
+        <p id="userInfo"></p>
+
+        <div id="bookingList"></div>
+
+        <p id="message"></p>
+
+        <button class="back-btn" onclick="goBack()">
+            BACK
+        </button>
+
+    </div>
+
+    <script>
+        const user = JSON.parse(
+            localStorage.getItem("currentParkingUser")
+        );
+
+        const slotKey = "parkingSlots_E_Four_Wheeler";
+        const bookingKey = "allBookings_E_Four_Wheeler";
+
+        if (!user || user.vehicleType !== "E-Four Wheeler") {
+            alert("Please register as an E-Four Wheeler user first.");
+            window.location.href = "index.html";
+        } else {
+            document.getElementById("userInfo").innerHTML =
+                "Welcome, " + user.name +
+                "<br>Vehicle Number: " + user.vehicleNumber;
+        }
+
+        function displayBookings() {
+            const bookings = JSON.parse(
+                localStorage.getItem(bookingKey)
+            ) || [];
+
+            const list = document.getElementById("bookingList");
+            list.innerHTML = "";
+
+            const myBookings = bookings.filter(function(booking) {
+                return booking.mobile === user.mobile &&
+                       booking.vehicleNumber === user.vehicleNumber;
+            });
+
+            if (myBookings.length === 0) {
+                list.innerHTML =
+                    "<h3>No active E-Four Wheeler bookings found.</h3>";
+                return;
+            }
+
+            myBookings.forEach(function(booking) {
+                const div = document.createElement("div");
+                div.className = "booking";
+
+                const details = document.createElement("p");
+                details.innerHTML =
+                    "<b>Slot:</b> " + booking.slot +
+                    "<br><b>Vehicle:</b> " + booking.vehicleNumber +
+                    "<br><b>Duration:</b> " + booking.duration + " Hours";
+
+                const button = document.createElement("button");
+                button.className = "release-btn";
+                button.innerText = "RELEASE SLOT";
+
+                button.onclick = function() {
+                    releaseSlot(booking);
+                };
+
+                div.appendChild(details);
+                div.appendChild(button);
+                list.appendChild(div);
+            });
+        }
+
+        function releaseSlot(bookingToRelease) {
+            let bookings = JSON.parse(
+                localStorage.getItem(bookingKey)
+            ) || [];
+
+            let bookedSlots = JSON.parse(
+                localStorage.getItem(slotKey)
+            ) || [];
+
+            bookings = bookings.filter(function(booking) {
+                return !(
+                    booking.mobile === user.mobile &&
+                    booking.vehicleNumber === user.vehicleNumber &&
+                    booking.slot === bookingToRelease.slot
+                );
+            });
+
+            bookedSlots = bookedSlots.filter(function(slot) {
+                return slot !== bookingToRelease.slot;
+            });
+
+            localStorage.setItem(
+                bookingKey,
+                JSON.stringify(bookings)
+            );
+
+            localStorage.setItem(
+                slotKey,
+                JSON.stringify(bookedSlots)
+            );
+
+            document.getElementById("message").innerText =
+                "E-Four Wheeler parking slot released successfully!";
+
+            displayBookings();
+        }
+
+        function goBack() {
+            window.location.href = "USER DETAIL.html";
+        }
+
+        displayBookings();
+    </script>
+
+</body>
+</html>

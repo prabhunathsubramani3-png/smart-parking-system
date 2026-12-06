@@ -1,0 +1,211 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Two Wheeler Slot Release</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Algerian;
+        }
+
+        body {
+            background-color: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background-color: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background-color: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            width: 750px;
+            max-width: 95%;
+            margin: 25px auto;
+            padding: 30px;
+        }
+
+        .booking {
+            border: 2px solid navy;
+            border-radius: 10px;
+            padding: 20px;
+            margin: 15px auto;
+            width: 85%;
+            background-color: #f5f8ff;
+        }
+
+        .booking p {
+            font-size: 17px;
+        }
+
+        .release {
+            background-color: red;
+            color: white;
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .back {
+            background-color: green;
+            color: white;
+            padding: 12px 25px;
+            margin-top: 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>SMART CAMPUS PARKING FINDER</h1>
+
+    <div class="container">
+
+        <h2>TWO WHEELER SLOT RELEASE</h2>
+
+        <h3 id="userName"></h3>
+
+        <div id="bookingContainer"></div>
+
+        <button class="back" onclick="goBack()">
+            BACK
+        </button>
+
+    </div>
+
+    <script>
+
+        let user = JSON.parse(
+            localStorage.getItem("currentParkingUser")
+        );
+
+        let slots = JSON.parse(
+            localStorage.getItem("parkingSlots_Two_Wheeler")
+        ) || [];
+
+        let allBookings = JSON.parse(
+            localStorage.getItem("allBookings_Two_Wheeler")
+        ) || [];
+
+        if (!user || user.vehicleType !== "Two Wheeler") {
+            alert("Please register as a Two Wheeler user first!");
+            window.location.href = "index.html";
+        }
+
+        function displayBookings() {
+
+            document.getElementById("userName").innerHTML =
+                "Welcome, " + user.name;
+
+            let container =
+                document.getElementById("bookingContainer");
+
+            container.innerHTML = "";
+
+            let myBookings = allBookings.filter(
+                booking =>
+                    booking.mobile === user.mobile &&
+                    booking.vehicleNumber === user.vehicleNumber
+            );
+
+            if (myBookings.length === 0) {
+
+                container.innerHTML =
+                    "<h3 style='color:red;'>No Active Bookings Found!</h3>";
+
+                return;
+            }
+
+            myBookings.forEach(function(booking) {
+
+                let div = document.createElement("div");
+
+                div.className = "booking";
+
+                let details = document.createElement("p");
+                details.innerHTML =
+                    "<b>Vehicle:</b> " + booking.vehicleNumber +
+                    "<br><b>Slot:</b> " + booking.slot +
+                    "<br><b>Duration:</b> " +
+                    (booking.duration || "Not available") + " Hours";
+
+                let button = document.createElement("button");
+
+                button.className = "release";
+                button.innerHTML = "RELEASE SLOT";
+
+                button.onclick = function() {
+                    releaseSlot(booking);
+                };
+
+                div.appendChild(details);
+                div.appendChild(button);
+
+                container.appendChild(div);
+
+            });
+        }
+
+        function releaseSlot(booking) {
+
+            let confirmRelease = confirm(
+                "Are you sure you want to release Slot " +
+                booking.slot + "?"
+            );
+
+            if (!confirmRelease) {
+                return;
+            }
+
+            allBookings = allBookings.filter(
+                item => item !== booking
+            );
+
+            slots = slots.filter(
+                slot => slot !== booking.slot
+            );
+
+            localStorage.setItem(
+                "allBookings_Two_Wheeler",
+                JSON.stringify(allBookings)
+            );
+
+            localStorage.setItem(
+                "parkingSlots_Two_Wheeler",
+                JSON.stringify(slots)
+            );
+
+            alert("Parking Slot Released Successfully!");
+
+            displayBookings();
+        }
+
+        function goBack() {
+            window.location.href = "USER DETAIL.html";;
+        }
+
+        displayBookings();
+
+    </script>
+
+</body>
+</html>

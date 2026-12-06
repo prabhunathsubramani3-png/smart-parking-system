@@ -1,0 +1,186 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>My Parking Bookings</title>
+
+    <style>
+        * {
+            font-family: Algerian;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #eaf2ff;
+            text-align: center;
+            margin: 8px;
+        }
+
+        h1 {
+            background: navy;
+            color: white;
+            padding: 30px;
+            margin: 0;
+            font-size: 36px;
+        }
+
+        .container {
+            background: white;
+            border: 3px solid blue;
+            border-radius: 15px;
+            padding: 25px;
+            max-width: 850px;
+            margin: 30px auto;
+        }
+
+        .booking {
+            background: #eaf2ff;
+            border: 2px solid blue;
+            border-radius: 10px;
+            padding: 18px;
+            margin: 15px 0;
+            line-height: 2;
+            text-align: left;
+        }
+
+        .booking h3 {
+            text-align: center;
+            color: navy;
+        }
+
+        button {
+            padding: 12px;
+            margin: 10px;
+            border-radius: 8px;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+        }
+
+        .back-btn {
+            background: navy;
+            color: white;
+        }
+
+        .refresh-btn {
+            background: green;
+            color: white;
+        }
+
+        #message {
+            font-weight: bold;
+            margin: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>MY PARKING BOOKINGS</h1>
+
+    <div class="container">
+
+        <h2>My Booking History</h2>
+
+        <p id="userInfo"></p>
+
+        <div id="bookingList"></div>
+
+        <p id="message"></p>
+
+        <button class="refresh-btn" onclick="displayBookings()">
+            REFRESH
+        </button>
+
+        <button class="back-btn" onclick="goHome()">
+            BACK TO HOME
+        </button>
+
+    </div>
+
+    <script>
+        const user = JSON.parse(
+            localStorage.getItem("currentParkingUser")
+        );
+
+        const bookingKeys = [
+            "allBookings_Two_Wheeler",
+            "allBookings_E_Two_Wheeler",
+            "allBookings_Four_Wheeler",
+            "allBookings_E_Four_Wheeler"
+        ];
+
+        if (!user) {
+            alert("Please register or login first.");
+            window.location.href = "index.html";
+        } else {
+            document.getElementById("userInfo").innerHTML =
+                "Welcome, " + user.name +
+                "<br>Mobile Number: " + user.mobile;
+        }
+
+        function displayBookings() {
+
+            const list = document.getElementById("bookingList");
+            list.innerHTML = "";
+
+            let myBookings = [];
+
+            // Collect bookings from all four vehicle categories
+            bookingKeys.forEach(function(key) {
+
+                const bookings = JSON.parse(
+                    localStorage.getItem(key)
+                ) || [];
+
+                const userBookings = bookings.filter(function(booking) {
+                    return booking.mobile === user.mobile &&
+                           booking.vehicleNumber === user.vehicleNumber;
+                });
+
+                myBookings = myBookings.concat(userBookings);
+            });
+
+            if (myBookings.length === 0) {
+                list.innerHTML =
+                    "<h3>No confirmed parking bookings found.</h3>";
+                return;
+            }
+
+            // Display each confirmed booking
+            myBookings.forEach(function(booking, index) {
+
+                const div = document.createElement("div");
+                div.className = "booking";
+
+                const heading = document.createElement("h3");
+                heading.innerText = "BOOKING " + (index + 1);
+
+                const details = document.createElement("p");
+
+                details.innerHTML =
+                    "<b>Name:</b> " + booking.name +
+                    "<br><b>Vehicle Type:</b> " + booking.vehicleType +
+                    "<br><b>Vehicle Number:</b> " + booking.vehicleNumber +
+                    "<br><b>Parking Slot:</b> " + booking.slot +
+                    "<br><b>Duration:</b> " + booking.duration + " Hours" +
+                    "<br><b>Amount:</b> ₹" + booking.amount +
+                    "<br><b>Payment Method:</b> " + booking.paymentMethod +
+                    "<br><b>Booking Date:</b> " + booking.bookingDate;
+
+                div.appendChild(heading);
+                div.appendChild(details);
+
+                list.appendChild(div);
+            });
+        }
+
+        function goHome() {
+            window.location.href = "USER DETAIL.html";
+        }
+
+        displayBookings();
+    </script>
+
+</body>
+</html>
