@@ -192,30 +192,34 @@
             {
                 name: "Two Wheeler",
                 bookingKey: "allBookings_Two_Wheeler",
-                slotKey: "parkingSlots_Two_Wheeler"
+                slotKey: "parkingSlots_Two_Wheeler",
+                revenueKey: "totalRevenue_Two_Wheeler"
             },
 
             {
                 name: "E-Two Wheeler",
                 bookingKey: "allBookings_E_Two_Wheeler",
-                slotKey: "parkingSlots_E_Two_Wheeler"
+                slotKey: "parkingSlots_E_Two_Wheeler",
+                revenueKey: "totalRevenue_E_Two_Wheeler"
             },
 
             {
                 name: "Four Wheeler",
                 bookingKey: "allBookings_Four_Wheeler",
-                slotKey: "parkingSlots_Four_Wheeler"
+                slotKey: "parkingSlots_Four_Wheeler",
+                revenueKey: "totalRevenue_Four_Wheeler"
             },
 
             {
                 name: "E-Four Wheeler",
                 bookingKey: "allBookings_E_Four_Wheeler",
-                slotKey: "parkingSlots_E_Four_Wheeler"
+                slotKey: "parkingSlots_E_Four_Wheeler",
+                revenueKey: "totalRevenue_E_Four_Wheeler"
             }
 
         ];
 
-        // Read data from Local Storage
+        // Read array data from Local Storage
         function readData(key) {
 
             try {
@@ -277,40 +281,43 @@
 
                 const savedSlots = readData(vehicle.slotKey);
 
-                // Calculate revenue
-                let revenue = 0;
+                // Read permanent revenue counter
+                // Fallback supports older bookings if no counter exists
+                let revenue;
 
-                bookings.forEach(function(booking) {
+                const savedRevenue =
+                    localStorage.getItem(vehicle.revenueKey);
 
-                    const amount = Number(
-                        booking.amount ??
-                        booking.totalAmount ??
-                        booking.total ??
-                        0
-                    );
+                if (savedRevenue !== null) {
 
-                    if (Number.isFinite(amount)) {
-                        revenue += amount;
-                    }
+                    revenue = Number(savedRevenue);
 
-                });
+                } else {
 
-                // Count unique booked slots
+                    revenue = 0;
+
+                    bookings.forEach(function(booking) {
+
+                        revenue += Number(
+                            booking.amount ??
+                            booking.totalAmount ??
+                            booking.total ??
+                            0
+                        );
+
+                    });
+
+                }
+
+                if (!Number.isFinite(revenue)) {
+                    revenue = 0;
+                }
+
+                // Count currently booked slots only
                 const slotSet = new Set();
 
                 savedSlots.forEach(function(slot) {
                     slotSet.add(String(slot));
-                });
-
-                bookings.forEach(function(booking) {
-
-                    if (
-                        booking.slot !== undefined &&
-                        booking.slot !== null
-                    ) {
-                        slotSet.add(String(booking.slot));
-                    }
-
                 });
 
                 const bookedSlots = slotSet.size;
@@ -434,12 +441,7 @@
 
             }
 
-            console.log("Dashboard loaded successfully:", {
-                totalBookings: totalBookings,
-                totalRevenue: totalRevenue,
-                totalBookedSlots: totalBookedSlots,
-                bookings: allBookings
-            });
+            console.log("Dashboard updated successfully.");
 
         }
 
@@ -452,14 +454,30 @@
 
         }
 
-        // Automatically update when another tab changes Local Storage
+        // Update when another tab changes Local Storage
         window.addEventListener("storage", function() {
 
             loadDashboard();
 
         });
 
-        // Load dashboard when page opens
+        // Update when the dashboard tab becomes active
+        window.addEventListener("focus", function() {
+
+            loadDashboard();
+
+        });
+
+        // Update when the page becomes visible
+        document.addEventListener("visibilitychange", function() {
+
+            if (!document.hidden) {
+                loadDashboard();
+            }
+
+        });
+
+        // Load dashboard automatically when page opens
         loadDashboard();
 
     </script>
