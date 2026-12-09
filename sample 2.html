@@ -2,7 +2,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Two Wheeler Slot Release</title>
+    <title>Parking Payment</title>
 
     <style>
         * {
@@ -12,218 +12,340 @@
 
         body {
             background: #eaf2ff;
-            margin: 8px;
             text-align: center;
+            margin: 8px;
         }
 
         h1 {
             background: navy;
             color: white;
             padding: 30px;
+            margin: 0;
             font-size: 36px;
         }
 
         .container {
             background: white;
-            border: 3px solid #1e90ff;
+            border: 3px solid blue;
             border-radius: 15px;
             padding: 25px;
-            max-width: 750px;
+            max-width: 650px;
             margin: 30px auto;
         }
 
-        .booking {
-            border: 2px solid #1e90ff;
+        .details {
+            background: #eaf2ff;
+            border: 2px solid blue;
             border-radius: 10px;
-            padding: 18px;
-            margin: 15px auto;
-            text-align: left;
-            max-width: 550px;
-            background: #f5f9ff;
+            padding: 20px;
+            margin: 20px 0;
+            line-height: 2;
         }
 
-        .release {
-            background: red;
-            color: white;
-            padding: 10px 20px;
-            border: none;
+        select, button {
+            padding: 12px;
+            margin: 10px;
             border-radius: 8px;
-            cursor: pointer;
-            font-size: 15px;
+            font-size: 16px;
         }
 
-        .back {
+        select {
+            border: 2px solid navy;
+        }
+
+        .pay-btn {
             background: navy;
             color: white;
-            padding: 12px 25px;
             border: none;
-            border-radius: 8px;
             cursor: pointer;
-            font-size: 16px;
-            margin: 15px;
         }
 
-        .empty {
-            color: #555;
-            font-size: 18px;
+        .back-btn {
+            background: red;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+
+        #receipt {
+            display: none;
+            background: #eaffea;
+            border: 2px solid green;
+            border-radius: 10px;
             padding: 20px;
+            margin-top: 20px;
+            line-height: 2;
+        }
+
+        #message {
+            font-weight: bold;
+            margin: 15px;
         }
     </style>
 </head>
 
 <body>
 
-    <h1>TWO WHEELER SLOT RELEASE</h1>
+    <h1>PARKING PAYMENT</h1>
 
     <div class="container">
 
-        <h2>YOUR BOOKED SLOTS</h2>
+        <div id="paymentSection">
 
-        <div id="bookingList"></div>
+            <h2>Booking Details</h2>
 
-        <button class="back" onclick="goBack()">
-            BACK
-        </button>
+            <div class="details" id="bookingDetails">
+                Loading booking details...
+            </div>
+
+            <h3>Select Payment Method</h3>
+
+            <select id="paymentMethod">
+                <option value="">Select Payment Method</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Debit / Credit Card</option>
+                <option value="Cash">Cash</option>
+            </select>
+
+            <h2 id="totalAmount"></h2>
+
+            <button class="pay-btn" onclick="confirmPayment()">
+                CONFIRM PAYMENT
+            </button>
+
+            <button class="back-btn" onclick="goBack()">
+                BACK
+            </button>
+
+        </div>
+
+        <div id="receipt">
+
+            <h2>BOOKING CONFIRMED!</h2>
+
+            <h3>Parking Receipt</h3>
+
+            <div id="receiptDetails"></div>
+
+            <button class="pay-btn" onclick="goHome()">
+                GO TO HOME
+            </button>
+
+        </div>
+
+        <p id="message"></p>
 
     </div>
 
     <script>
 
-        let user = JSON.parse(
-            localStorage.getItem("currentParkingUser")
+        const pendingBooking = JSON.parse(
+            localStorage.getItem("pendingBooking")
         );
 
-        if (!user || user.vehicleType !== "Two Wheeler") {
-            alert("Please login with your Two Wheeler details!");
-            window.location.href = "USER DETAIL.html";
+        const rates = {
+            "Two Wheeler": 10,
+            "E-Two Wheeler": 15,
+            "Four Wheeler": 30,
+            "E-Four Wheeler": 40
+        };
+
+        // Storage keys for each vehicle
+        const storageKeys = {
+
+            "Two Wheeler": {
+                slots: "parkingSlots_Two_Wheeler",
+                bookings: "allBookings_Two_Wheeler",
+                revenue: "totalRevenue_Two_Wheeler"
+            },
+
+            "E-Two Wheeler": {
+                slots: "parkingSlots_E_Two_Wheeler",
+                bookings: "allBookings_E_Two_Wheeler",
+                revenue: "totalRevenue_E_Two_Wheeler"
+            },
+
+            "Four Wheeler": {
+                slots: "parkingSlots_Four_Wheeler",
+                bookings: "allBookings_Four_Wheeler",
+                revenue: "totalRevenue_Four_Wheeler"
+            },
+
+            "E-Four Wheeler": {
+                slots: "parkingSlots_E_Four_Wheeler",
+                bookings: "allBookings_E_Four_Wheeler",
+                revenue: "totalRevenue_E_Four_Wheeler"
+            }
+
+        };
+
+        let total = 0;
+
+        function showBookingDetails() {
+
+            if (!pendingBooking ||
+                !storageKeys[pendingBooking.vehicleType]) {
+
+                document.getElementById("paymentSection").style.display =
+                    "none";
+
+                document.getElementById("message").innerText =
+                    "No valid pending booking found. Please book a slot again.";
+
+                return;
+            }
+
+            const rate = rates[pendingBooking.vehicleType];
+
+            total = rate * Number(pendingBooking.duration);
+
+            document.getElementById("bookingDetails").innerHTML =
+                "<b>Name:</b> " + pendingBooking.name +
+                "<br><b>Mobile:</b> " + pendingBooking.mobile +
+                "<br><b>Vehicle Type:</b> " + pendingBooking.vehicleType +
+                "<br><b>Vehicle Number:</b> " + pendingBooking.vehicleNumber +
+                "<br><b>Parking Slot:</b> " + pendingBooking.slot +
+                "<br><b>Duration:</b> " + pendingBooking.duration + " Hours" +
+                "<br><b>Rate:</b> ₹" + rate + " per hour";
+
+            document.getElementById("totalAmount").innerText =
+                "Total Amount: ₹" + total;
         }
 
-        let bookingKey = "allBookings_Two_Wheeler";
-        let slotKey = "parkingSlots_Two_Wheeler";
+        function confirmPayment() {
 
-        function displayBookings() {
+            if (!pendingBooking ||
+                !storageKeys[pendingBooking.vehicleType]) {
+                return;
+            }
 
-            let bookings = JSON.parse(
-                localStorage.getItem(bookingKey)
+            const method =
+                document.getElementById("paymentMethod").value;
+
+            if (!method) {
+
+                document.getElementById("message").innerText =
+                    "Please select a payment method.";
+
+                return;
+            }
+
+            const keys = storageKeys[pendingBooking.vehicleType];
+
+            let bookedSlots = JSON.parse(
+                localStorage.getItem(keys.slots)
             ) || [];
 
-            let container = document.getElementById("bookingList");
-
-            container.innerHTML = "";
-
-            let userBookings = bookings.filter(function(booking) {
-                return booking.mobile === user.mobile &&
-                       booking.vehicleNumber === user.vehicleNumber;
-            });
-
-            if (userBookings.length === 0) {
-
-                container.innerHTML =
-                    '<p class="empty">No active bookings found!</p>';
-
-                return;
-            }
-
-            userBookings.forEach(function(booking, index) {
-
-                let div = document.createElement("div");
-
-                div.className = "booking";
-
-                let heading = document.createElement("h3");
-                heading.textContent = "Slot: " + booking.slot;
-
-                let name = document.createElement("p");
-                name.textContent = "Name: " + booking.name;
-
-                let vehicle = document.createElement("p");
-                vehicle.textContent =
-                    "Vehicle Number: " + booking.vehicleNumber;
-
-                let duration = document.createElement("p");
-                duration.textContent =
-                    "Duration: " + booking.duration + " Hours";
-
-                let amount = document.createElement("p");
-                amount.textContent =
-                    "Amount Paid: ₹" + booking.amount;
-
-                let button = document.createElement("button");
-                button.className = "release";
-                button.textContent = "RELEASE SLOT";
-
-                button.onclick = function() {
-                    releaseSlot(booking);
-                };
-
-                div.appendChild(heading);
-                div.appendChild(name);
-                div.appendChild(vehicle);
-                div.appendChild(duration);
-                div.appendChild(amount);
-                div.appendChild(button);
-
-                container.appendChild(div);
-
-            });
-        }
-
-        function releaseSlot(bookingToRelease) {
-
-            let confirmRelease = confirm(
-                "Are you sure you want to release " +
-                bookingToRelease.slot + "?"
-            );
-
-            if (!confirmRelease) {
-                return;
-            }
-
             let bookings = JSON.parse(
-                localStorage.getItem(bookingKey)
+                localStorage.getItem(keys.bookings)
             ) || [];
 
-            let bookingIndex = bookings.findIndex(function(booking) {
-                return booking.slot === bookingToRelease.slot &&
-                       booking.mobile === user.mobile &&
-                       booking.vehicleNumber === user.vehicleNumber;
-            });
+            // Check slot availability
+            if (bookedSlots.includes(pendingBooking.slot)) {
 
-            if (bookingIndex === -1) {
-                alert("Booking not found!");
+                document.getElementById("message").innerText =
+                    "Sorry! This slot has already been booked. Please select another slot.";
+
+                localStorage.removeItem("pendingBooking");
                 return;
             }
 
-            bookings.splice(bookingIndex, 1);
+            const booking = {
+
+                name: pendingBooking.name,
+                mobile: pendingBooking.mobile,
+                vehicleType: pendingBooking.vehicleType,
+                vehicleNumber: pendingBooking.vehicleNumber,
+                slot: pendingBooking.slot,
+                duration: pendingBooking.duration,
+                rate: rates[pendingBooking.vehicleType],
+                amount: total,
+                paymentMethod: method,
+                bookingDate: new Date().toLocaleString()
+
+            };
+
+            // Save confirmed booking
+            bookedSlots.push(pendingBooking.slot);
+            bookings.push(booking);
 
             localStorage.setItem(
-                bookingKey,
+                keys.slots,
+                JSON.stringify(bookedSlots)
+            );
+
+            localStorage.setItem(
+                keys.bookings,
                 JSON.stringify(bookings)
             );
 
-            let slots = JSON.parse(
-                localStorage.getItem(slotKey)
-            ) || [];
-
-            slots = slots.filter(function(slot) {
-                return slot !== bookingToRelease.slot;
-            });
-
-            localStorage.setItem(
-                slotKey,
-                JSON.stringify(slots)
+            // NEW: Update permanent revenue
+            let oldRevenue = Number(
+                localStorage.getItem(keys.revenue) || 0
             );
 
-            alert("Parking slot released successfully!");
+            let newRevenue = oldRevenue + Number(booking.amount);
 
-            displayBookings();
+            localStorage.setItem(
+                keys.revenue,
+                newRevenue
+            );
+
+            localStorage.setItem(
+                "lastBooking",
+                JSON.stringify(booking)
+            );
+
+            localStorage.removeItem("pendingBooking");
+
+            // Display receipt
+            document.getElementById("paymentSection").style.display =
+                "none";
+
+            document.getElementById("receipt").style.display =
+                "block";
+
+            document.getElementById("receiptDetails").innerHTML =
+                "<b>Name:</b> " + booking.name +
+                "<br><b>Vehicle Type:</b> " + booking.vehicleType +
+                "<br><b>Vehicle Number:</b> " + booking.vehicleNumber +
+                "<br><b>Parking Slot:</b> " + booking.slot +
+                "<br><b>Duration:</b> " + booking.duration + " Hours" +
+                "<br><b>Payment Method:</b> " + booking.paymentMethod +
+                "<br><b>Amount Paid:</b> ₹" + booking.amount +
+                "<br><b>Date:</b> " + booking.bookingDate;
+
+            document.getElementById("message").innerText =
+                "Your parking booking has been confirmed successfully!";
+
         }
 
         function goBack() {
+
+            if (pendingBooking) {
+
+                const vehiclePages = {
+                    "Two Wheeler": "SLOT AVAILABILITY.html",
+                    "E-Two Wheeler": "E-TWO AVAILABILITY.html",
+                    "Four Wheeler": "FOUR AVAILABILITY.html",
+                    "E-Four Wheeler": "E-FOUR AVAILABILITY.html"
+                };
+
+                window.location.href =
+                    vehiclePages[pendingBooking.vehicleType] || "index.html";
+
+            } else {
+
+                window.location.href = "index.html";
+
+            }
+        }
+
+        function goHome() {
             window.location.href = "index.html";
         }
 
-        displayBookings();
+        showBookingDetails();
 
     </script>
 
